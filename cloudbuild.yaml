@@ -1,0 +1,14 @@
+# Cloud Build gate for the storyboard suite.
+# This file is a CI recipe only. It does not create GCP resources.
+# Trigger it from an existing Cloud Build trigger, or run locally with:
+#   uv sync --frozen && uv run pytest
+steps:
+  - name: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    entrypoint: uv
+    args: ["sync", "--frozen"]
+  - name: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    entrypoint: uv
+    args: ["run", "pytest"]
+timeout: 600s
+options:
+  logging: CLOUD_LOGGING_ONLY
