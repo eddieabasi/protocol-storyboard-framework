@@ -1,0 +1,63 @@
+id: negotiation
+name: A2A offer negotiation
+protocol: a2a
+description: Multi-turn A2A-style negotiation that counters below the seller floor, then accepts.
+fixtures:
+  campaigns: ../fixtures/campaigns.yaml
+  offers: ../fixtures/offers.yaml
+context:
+  inventory_id: inv_news_home
+steps:
+  - id: opening-offer
+    name: Buyer opens below the seller floor
+    send:
+      jsonrpc: "2.0"
+      id: n1
+      method: message/send
+      params:
+        message:
+          role: user
+          messageId: m1
+          parts:
+            - kind: data
+              data:
+                type: offer
+                inventory_id: "{{ context.inventory_id }}"
+                cpm: 9.0
+                impressions: 500000
+    assertions:
+      - path: result.role
+        equals: agent
+      - path: result.parts[1].data.type
+        equals: counter
+      - path: result.parts[1].data.cpm
+        equals: "{{ fixtures.offers.inv_news_home.seller_floor_cpm }}"
+      - path: result.parts[1].data.cpm
+        lte: "{{ fixtures.campaigns.retail.max_cpm }}"
+
+  - id: buyer-counter
+    name: Buyer meets the counter within campaign max CPM
+    send:
+      jsonrpc: "2.0"
+      id: n2
+      method: message/send
+      params:
+        message:
+          role: user
+          messageId: m2
+          parts:
+            - kind: data
+              data:
+                type: counter
+                inventory_id: "{{ context.inventory_id }}"
+                cpm: 10.5
+                impressions: 500000
+    assertions:
+      - path: result.parts[1].data.type
+        equals: accept
+      - path: result.parts[1].data.cpm
+        equals: 10.5
+      - path: result.parts[1].data.cpm
+        lte: "{{ fixtures.campaigns.retail.max_cpm }}"
+      - path: result.parts[1].data.reason
+        equals: within_floor_and_campaign_max

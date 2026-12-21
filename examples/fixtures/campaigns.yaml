@@ -1,0 +1,7 @@
+retail:
+  id: camp_retail
+  name: Retail Q4
+  geo: US
+  format: display
+  max_cpm: 12.0
+  budget: 5000

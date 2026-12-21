@@ -1,0 +1,73 @@
+id: discovery
+name: MCP inventory discovery
+protocol: mcp
+description: Multi-turn planning-time discovery over an MCP-style tools interface.
+fixtures:
+  inventory: ../fixtures/inventory.yaml
+  campaigns: ../fixtures/campaigns.yaml
+context:
+  geo: US
+  format: display
+steps:
+  - id: initialize
+    name: MCP initialize
+    send:
+      jsonrpc: "2.0"
+      id: init-1
+      method: initialize
+      params:
+        protocolVersion: "2025-03-26"
+        capabilities: {}
+        clientInfo:
+          name: protocol-storyboard-runner
+          version: "0.1.0"
+    assertions:
+      - path: result.protocolVersion
+        equals: "2025-03-26"
+      - path: result.serverInfo.name
+        equals: mock-protocol-agent
+      - path: result.capabilities.tools
+        exists: true
+
+  - id: list-tools
+    name: Discover available tools
+    send:
+      jsonrpc: "2.0"
+      id: tools-1
+      method: tools/list
+    assertions:
+      - path: result.tools
+        min_length: 1
+      - path: result.tools
+        contains:
+          name: discover_inventory
+          description: Filter and rank advertising inventory
+
+  - id: discover
+    name: Call discover_inventory with campaign constraints
+    send:
+      jsonrpc: "2.0"
+      id: discover-1
+      method: tools/call
+      params:
+        name: discover_inventory
+        arguments:
+          geo: "{{ context.geo }}"
+          format: "{{ context.format }}"
+          max_floor_cpm: "{{ fixtures.campaigns.retail.max_cpm }}"
+    expect:
+      jsonrpc: "2.0"
+      id: discover-1
+      result:
+        isError: false
+    assertions:
+      - path: result.structuredContent.campaign_id
+        equals: "{{ fixtures.campaigns.retail.id }}"
+      - path: result.structuredContent.matches
+        min_length: 1
+      - path: result.structuredContent.matches[0].id
+        equals: inv_news_home
+      - path: result.structuredContent.matches[0].floor_cpm
+        lte: "{{ fixtures.campaigns.retail.max_cpm }}"
+      - path: result.structuredContent.matches[0].brand_safety
+        equals: safe

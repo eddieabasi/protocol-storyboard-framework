@@ -1,0 +1,4 @@
+inv_news_home:
+  inventory_id: inv_news_home
+  seller_floor_cpm: 10.0
+  opening_ask_cpm: 13.0
