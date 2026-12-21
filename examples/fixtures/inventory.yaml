@@ -1,0 +1,25 @@
+items:
+  - id: inv_news_home
+    name: News homepage
+    geo: US
+    format: display
+    floor_cpm: 8.0
+    brand_safety: safe
+  - id: inv_sports_app
+    name: Sports app
+    geo: US
+    format: video
+    floor_cpm: 14.0
+    brand_safety: safe
+  - id: inv_eu_finance
+    name: EU finance
+    geo: EU
+    format: display
+    floor_cpm: 9.5
+    brand_safety: safe
+  - id: inv_unsafe_blog
+    name: Unverified blog
+    geo: US
+    format: display
+    floor_cpm: 3.0
+    brand_safety: unsafe

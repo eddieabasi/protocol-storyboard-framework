@@ -1,0 +1,82 @@
+id: decision
+name: HTTP serve-time decision
+protocol: http
+description: HTTP decision-profile flow covering health, an eligible serve, and two suppressions.
+fixtures:
+  campaigns: ../fixtures/campaigns.yaml
+  inventory: ../fixtures/inventory.yaml
+steps:
+  - id: health
+    name: Health check
+    send:
+      method: GET
+      path: /health
+    expect:
+      status: 200
+      body:
+        status: ok
+    assertions:
+      - path: body.agent
+        equals: mock-protocol-agent
+
+  - id: serve-eligible
+    name: Eligible US display impression is served
+    send:
+      method: POST
+      path: /decide
+      body:
+        request_id: d1
+        campaign_id: "{{ fixtures.campaigns.retail.id }}"
+        inventory_id: inv_news_home
+        floor_cpm: "{{ fixtures.inventory.items[0].floor_cpm }}"
+        max_cpm: "{{ fixtures.campaigns.retail.max_cpm }}"
+        brand_safety: safe
+    assertions:
+      - path: status
+        equals: 200
+      - path: body
+        required_keys: [decision, reason, bid_cpm]
+      - path: body.decision
+        equals: serve
+      - path: body.reason
+        equals: ELIGIBLE
+      - path: body.bid_cpm
+        gte: "{{ fixtures.inventory.items[0].floor_cpm }}"
+      - path: body.bid_cpm
+        lte: "{{ fixtures.campaigns.retail.max_cpm }}"
+
+  - id: suppress-brand-safety
+    name: Unsafe inventory is suppressed
+    send:
+      method: POST
+      path: /decide
+      body:
+        request_id: d2
+        campaign_id: "{{ fixtures.campaigns.retail.id }}"
+        inventory_id: inv_unsafe_blog
+        floor_cpm: 3.0
+        max_cpm: "{{ fixtures.campaigns.retail.max_cpm }}"
+        brand_safety: unsafe
+    assertions:
+      - path: body.decision
+        equals: suppress
+      - path: body.reason
+        equals: BRAND_SAFETY
+
+  - id: suppress-floor
+    name: Floor above campaign max CPM is suppressed
+    send:
+      method: POST
+      path: /decide
+      body:
+        request_id: d3
+        campaign_id: "{{ fixtures.campaigns.retail.id }}"
+        inventory_id: inv_sports_app
+        floor_cpm: "{{ fixtures.inventory.items[1].floor_cpm }}"
+        max_cpm: "{{ fixtures.campaigns.retail.max_cpm }}"
+        brand_safety: safe
+    assertions:
+      - path: body.decision
+        equals: suppress
+      - path: body.reason
+        equals: FLOOR_ABOVE_MAX
